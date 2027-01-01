@@ -5,6 +5,7 @@
 #include <algorithm>  // Added for std::min
 #include "Color.hpp"
 #include "Rect.hpp"
+#include "Vector2.hpp"
 
 class ESP {
 private:
