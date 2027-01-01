@@ -57,6 +57,10 @@ public class Floater {
     private static WindowManager.LayoutParams dockParams;
     private static WindowManager.LayoutParams panelParams;
     private static ESPView drawView;
+    private static PreviewView previewView;
+    private static boolean pvBox = true, pvSkeleton = true, pvLine = false;
+    private static boolean pvName = true, pvHealth = true, pvDistance = true;
+    private static int pvColor = 0xFF19C3E6;
     private static FrameLayout rootFrame;
     private static LinearLayout dockView;
     private static LinearLayout panelView;
@@ -173,28 +177,28 @@ public class Floater {
         dockView = new LinearLayout(context);
         dockView.setOrientation(LinearLayout.HORIZONTAL);
         dockView.setGravity(Gravity.CENTER_VERTICAL);
-        dockView.setPadding(dp(6), dp(6), dp(14), dp(6));
+        dockView.setPadding(dp(4), dp(4), dp(8), dp(4));
         dockView.setBackground(gradient(0xF213C2E8, 0xF22B7CF6, 26));
         dockView.setElevation(dp(8));
 
         TextView glyph = new TextView(context);
         glyph.setText("6");
         glyph.setTextColor(Color.WHITE);
-        glyph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        glyph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         glyph.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         glyph.setGravity(Gravity.CENTER);
-        glyph.setBackground(rounded(0x33FFFFFF, 18, 0x40FFFFFF));
-        dockView.addView(glyph, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        glyph.setBackground(rounded(0x33FFFFFF, 13, 0x40FFFFFF));
+        dockView.addView(glyph, new LinearLayout.LayoutParams(dp(26), dp(26)));
 
         TextView label = new TextView(context);
-        label.setText("SIXTH SENSE");
+        label.setText("SIXTH");
         label.setTextColor(Color.WHITE);
-        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
         label.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        label.setLetterSpacing(0.12f);
+        label.setLetterSpacing(0.08f);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.leftMargin = dp(8);
+        lp.leftMargin = dp(5);
         dockView.addView(label, lp);
 
         dockView.setOnTouchListener(new View.OnTouchListener() {
@@ -524,6 +528,7 @@ public class Floater {
 
         if ("Visual".equalsIgnoreCase(name)) {
             PreviewView preview = new PreviewView(context);
+            previewView = preview;
             LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(190));
             plp.bottomMargin = dp(10);
@@ -633,6 +638,7 @@ public class Floater {
         });
         toggle.setOnChangeListener(new ToggleView.OnChangeListener() {
             @Override public void onChange(boolean checked) {
+                updatePreviewToggle(ID, checked);
                 ChangesID(ID, checked ? 1 : 0);
             }
         });
@@ -655,7 +661,10 @@ public class Floater {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = dp(6);
         btn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { ChangesID(ID, 1); }
+            @Override public void onClick(View v) {
+                if (ID == 99) { togglePanel(); return; }
+                ChangesID(ID, 1);
+            }
         });
         page.addView(btn, lp);
     }
@@ -718,6 +727,8 @@ public class Floater {
         SeekBar seekBar = new SeekBar(context);
         seekBar.setMax(finalMax);
         seekBar.setProgress(Math.max(0, Math.min(finalMax, value)));
+        if (ID == 27) ESPView.targetFps = Math.max(30, Math.min(120, value));
+        if (ID == 28 && drawView != null) drawView.setAlpha(Math.max(0.05f, Math.min(1f, value / 100f)));
         seekBar.setProgressTintList(ColorStateList.valueOf(0xFF19C3E6));
         seekBar.setThumbTintList(ColorStateList.valueOf(0xFFFFFFFF));
         seekBar.setProgressBackgroundTintList(ColorStateList.valueOf(0xFF2A2E3C));
@@ -735,10 +746,41 @@ public class Floater {
             }
             @Override public void onStartTrackingTouch(SeekBar sb) {}
             @Override public void onStopTrackingTouch(SeekBar sb) {
-                ChangesID(ID, sb.getProgress());
+                int progress = sb.getProgress();
+                ChangesID(ID, progress);
+                if (ID == 27) ESPView.targetFps = Math.max(30, Math.min(120, progress));
+                if (ID == 28 && drawView != null) drawView.setAlpha(Math.max(0.05f, Math.min(1f, progress / 100f)));
+                if (ID == 20) { pvColor = previewColor(progress); if (previewView != null) previewView.invalidate(); }
             }
         });
         page.addView(card, clp);
+    }
+
+    private static void updatePreviewToggle(int id, boolean on) {
+        switch (id) {
+            case 2: pvBox = on; break;
+            case 3: pvLine = on; break;
+            case 4: pvName = on; break;
+            case 5: pvHealth = on; break;
+            case 6: pvDistance = on; break;
+            case 7: pvSkeleton = on; break;
+        }
+        if (previewView != null) previewView.invalidate();
+    }
+
+    private static int previewColor(int idx) {
+        switch (idx) {
+            case 0: return 0xFFFFFFFF;
+            case 1: return 0xFF3CE07A;
+            case 2: return 0xFFFF5A5A;
+            case 3: return 0xFF4AA3FF;
+            case 4: return 0xFFFFD24A;
+            case 5: return 0xFFFF8A3D;
+            case 6: return 0xFF19C3E6;
+            case 7: return 0xFFA45BFF;
+            case 8: return 0xFFFF6BD1;
+            default: return 0xFF9BE85C;
+        }
     }
 
     private static void updateSliderLabel(TextView valueText, int value, String type) {
@@ -759,6 +801,12 @@ public class Floater {
                 break;
             case "m":
                 valueText.setText(value + "m");
+                break;
+            case "fps":
+                valueText.setText(value + "fps");
+                break;
+            case "%":
+                valueText.setText(value + "%");
                 break;
             default:
                 valueText.setText(String.valueOf(value));
@@ -869,7 +917,6 @@ public class Floater {
         @Override protected void onDraw(Canvas canvas) {
             float w = getWidth(), h = getHeight();
             float r = dp(16);
-
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(0xFF0B1018);
             canvas.drawRoundRect(new RectF(0, 0, w, h), r, r, paint);
@@ -900,8 +947,9 @@ public class Floater {
             float kneeY = hipY + dp(35);
             float footY = Math.min(h - dp(14), kneeY + dp(35));
 
+            // silhueta
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0xFF5D6678);
+            paint.setColor(0xFF4A5364);
             canvas.drawRoundRect(new RectF(cx - dp(18), shoulderY, cx + dp(18), hipY),
                     dp(10), dp(10), paint);
             canvas.drawCircle(cx, headCy, headR, paint);
@@ -916,39 +964,75 @@ public class Floater {
             canvas.drawLine(cx - dp(11), kneeY, cx - dp(12), footY, paint);
             canvas.drawLine(cx + dp(11), kneeY, cx + dp(12), footY, paint);
 
-            paint.setColor(0xFFE9F7FF);
-            paint.setStrokeWidth(dp(1.6f));
-            canvas.drawLine(cx, headCy + headR, cx, hipY, paint);
-            canvas.drawLine(cx - dp(14), shoulderY + dp(4), cx + dp(14), shoulderY + dp(4), paint);
-            canvas.drawLine(cx - dp(14), shoulderY + dp(4), cx - dp(29), hipY + dp(2), paint);
-            canvas.drawLine(cx + dp(14), shoulderY + dp(4), cx + dp(29), hipY + dp(2), paint);
-            canvas.drawLine(cx - dp(7), hipY, cx - dp(11), kneeY, paint);
-            canvas.drawLine(cx + dp(7), hipY, cx + dp(11), kneeY, paint);
-            canvas.drawLine(cx - dp(11), kneeY, cx - dp(12), footY, paint);
-            canvas.drawLine(cx + dp(11), kneeY, cx + dp(12), footY, paint);
-
             float bx1 = cx - dp(34), bx2 = cx + dp(34);
             float by1 = headCy - headR - dp(5), by2 = footY + dp(4);
-            paint.setColor(0xFF19C3E6);
-            paint.setStrokeWidth(dp(1.6f));
-            float c = dp(11);
-            canvas.drawLine(bx1, by1, bx1 + c, by1, paint);
-            canvas.drawLine(bx1, by1, bx1, by1 + c, paint);
-            canvas.drawLine(bx2, by1, bx2 - c, by1, paint);
-            canvas.drawLine(bx2, by1, bx2, by1 + c, paint);
-            canvas.drawLine(bx1, by2, bx1 + c, by2, paint);
-            canvas.drawLine(bx1, by2, bx1, by2 - c, paint);
-            canvas.drawLine(bx2, by2, bx2 - c, by2, paint);
-            canvas.drawLine(bx2, by2, bx2, by2 - c, paint);
 
-            paint.setColor(0xFF19C3E6);
-            paint.setStrokeWidth(dp(2.2f));
-            canvas.drawLine(bx1 - dp(7), by1 + dp(4), bx1 - dp(7), by2 - dp(4), paint);
+            if (pvLine) {
+                paint.setColor(pvColor);
+                paint.setStrokeWidth(dp(1.7f));
+                canvas.drawLine(w * 0.5f, dp(34), cx, by1, paint);
+            }
 
-            text.setColor(0xFFE9EEF9);
-            text.setTextSize(dp(11));
-            text.setTextAlign(Paint.Align.CENTER);
-            canvas.drawText("32 m", cx, by1 - dp(5), text);
+            if (pvSkeleton) {
+                paint.setColor(pvColor);
+                paint.setStrokeWidth(dp(1.6f));
+                canvas.drawLine(cx, headCy + headR, cx, hipY, paint);
+                canvas.drawLine(cx - dp(14), shoulderY + dp(4), cx + dp(14), shoulderY + dp(4), paint);
+                canvas.drawLine(cx - dp(14), shoulderY + dp(4), cx - dp(29), hipY + dp(2), paint);
+                canvas.drawLine(cx + dp(14), shoulderY + dp(4), cx + dp(29), hipY + dp(2), paint);
+                canvas.drawLine(cx - dp(7), hipY, cx - dp(11), kneeY, paint);
+                canvas.drawLine(cx + dp(7), hipY, cx + dp(11), kneeY, paint);
+                canvas.drawLine(cx - dp(11), kneeY, cx - dp(12), footY, paint);
+                canvas.drawLine(cx + dp(11), kneeY, cx + dp(12), footY, paint);
+                paint.setColor(0xFFF0F8FF);
+                paint.setStyle(Paint.Style.FILL);
+                canvas.drawCircle(cx, headCy, dp(3.2f), paint);
+                canvas.drawCircle(cx, shoulderY + dp(4), dp(2.2f), paint);
+                canvas.drawCircle(cx - dp(14), shoulderY + dp(4), dp(2.0f), paint);
+                canvas.drawCircle(cx + dp(14), shoulderY + dp(4), dp(2.0f), paint);
+                canvas.drawCircle(cx, hipY, dp(2.2f), paint);
+                canvas.drawCircle(cx - dp(11), kneeY, dp(2.0f), paint);
+                canvas.drawCircle(cx + dp(11), kneeY, dp(2.0f), paint);
+                paint.setStyle(Paint.Style.STROKE);
+            }
+
+            if (pvBox) {
+                paint.setColor(0x99000000);
+                paint.setStrokeWidth(dp(1));
+                canvas.drawRect(bx1, by1, bx2, by2, paint);
+                paint.setColor(pvColor);
+                paint.setStrokeWidth(dp(1.8f));
+                float c = dp(11);
+                canvas.drawLine(bx1, by1, bx1 + c, by1, paint);
+                canvas.drawLine(bx1, by1, bx1, by1 + c, paint);
+                canvas.drawLine(bx2, by1, bx2 - c, by1, paint);
+                canvas.drawLine(bx2, by1, bx2, by1 + c, paint);
+                canvas.drawLine(bx1, by2, bx1 + c, by2, paint);
+                canvas.drawLine(bx1, by2, bx1, by2 - c, paint);
+                canvas.drawLine(bx2, by2, bx2 - c, by2, paint);
+                canvas.drawLine(bx2, by2, bx2, by2 - c, paint);
+            }
+
+            if (pvHealth) {
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(0xFF0A0E16);
+                canvas.drawRect(bx1, by2 + dp(3), bx2, by2 + dp(10), paint);
+                paint.setColor(0xFF39D867);
+                canvas.drawRect(bx1, by2 + dp(3), bx1 + (bx2 - bx1) * 0.8f, by2 + dp(10), paint);
+                text.setColor(Color.WHITE);
+                text.setTextSize(dp(8));
+                text.setTextAlign(Paint.Align.CENTER);
+                canvas.drawText("160 HP", cx, by2 + dp(9), text);
+            }
+
+            if (pvName || pvDistance) {
+                String label = "Hayato";
+                if (pvDistance) label += " [12m]";
+                text.setColor(0xFFF5F8FF);
+                text.setTextSize(dp(10));
+                text.setTextAlign(Paint.Align.CENTER);
+                canvas.drawText(label, cx, by1 - dp(5), text);
+            }
             text.setTextAlign(Paint.Align.LEFT);
         }
     }

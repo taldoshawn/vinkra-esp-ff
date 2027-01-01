@@ -603,9 +603,10 @@ static void BuildEspResponse(Response& resp, int sw, int sh) {
         uintptr_t entry = entries + off::ARR_Data + (uintptr_t)i * off::ENTRY_STRIDE;
         uintptr_t player = Ptr(entry + off::ENTRY_Player);
         if (!player || player == local) continue;
-        if (!ClassNameIs(player, "PlayerNetwork")) continue;
+        if (!ClassNameIs(player, "Player")) continue;
 
         RawPlayer rp{};
+        rp.bot = !ClassNameIs(player, "PlayerNetwork");
         rp.ptr = player;
         rp.dead = Rd<uint8_t>(player + off::PL_Dead, 0) != 0;
         rp.knocked = false;
@@ -643,7 +644,7 @@ static void BuildEspResponse(Response& resp, int sw, int sh) {
         const RawPlayer& rp = raw[i];
         if (rp.dead) continue;
         if (!ValidWorld(rp.rootPos) && !ValidWorld(rp.headPos)) continue;
-        if (teamCheck && rp.team == localTeam) continue;
+        if (teamCheck && !rp.bot && rp.team == localTeam) continue;
 
         float dist = Vector3::Distance(localPos, ValidWorld(rp.rootPos) ? rp.rootPos : rp.headPos);
         if (!std::isfinite(dist) || dist <= 0.0f || dist > maxDist) continue;

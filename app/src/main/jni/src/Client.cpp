@@ -72,8 +72,8 @@ void DrawESP(ESP esp) {
     if (!isConnected() || screenWidth <= 0 || screenHeight <= 0) return;
 
     if (g_cfg.watermark) {
-        esp.DrawCenteredText(Color(255, 255, 255, 220), "AERO ESP  ·  FF 1.135.1",
-                             Vector2(screenWidth / 2.0f, 40.0f), 16.0f);
+        esp.DrawCenteredText(Color(255, 255, 255, 205), "SIXTH SENSE  ·  FF 1.135.1",
+                             Vector2(screenWidth / 2.0f, 30.0f), 14.0f);
     }
 
     if (kbjisui8821 != 9251) return;
@@ -88,10 +88,16 @@ void DrawESP(ESP esp) {
     Color baseColor = PaletteColor(g_cfg.colorIdx);
 
     if (g_cfg.count) {
-        char info[80];
-        std::snprintf(info, sizeof(info), "JOGADORES %d  ·  FRENTE %d  ·  TRAS %d",
-                      response.PlayerCount, response.EnemiesInFront, response.EnemiesBehind);
-        esp.DrawText(Color(255, 255, 255, 230), info, Vector2(28.0f, 70.0f), 14.0f);
+        char info[64];
+        std::snprintf(info, sizeof(info), "%02d PLAYERS", response.PlayerCount);
+        const float chipW = 176.0f;
+        const float chipH = 34.0f;
+        const float chipX = (screenWidth - chipW) * 0.5f;
+        const float chipY = 16.0f;
+        esp.DrawFilledRect(Color(8, 12, 20, 220), Vector3(chipX, chipY, 0), chipW, chipH);
+        esp.DrawBox(Color(25, 195, 230, 180), 1.5f, Rect(chipX, chipY, chipW, chipH));
+        esp.DrawCenteredText(Color(25, 195, 230, 255), info,
+                             Vector2(screenWidth / 2.0f, chipY + chipH - 9.0f), 16.0f);
     }
 
     for (int i = 0; i < response.PlayerCount && i < maxplayerCount; i++) {
@@ -115,8 +121,6 @@ void DrawESP(ESP esp) {
         if (boxX + width < -100.0f || boxX > screenWidth + 100.0f ||
             boxY + boxHeight < -100.0f || boxY > screenHeight + 100.0f) continue;
 
-        Color color = baseColor;
-
         if (g_cfg.line) {
             float endY;
             float startY;
@@ -125,71 +129,132 @@ void DrawESP(ESP esp) {
                 endY = boxY + boxHeight * 0.5f;
             } else if (g_cfg.lineType == 2) {
                 startY = screenHeight;
-                endY = boxY + boxHeight + (g_cfg.distance ? textSize + 4.0f : 0.0f);
+                endY = boxY + boxHeight;
             } else {
                 startY = 0.0f;
-                endY = boxY - (g_cfg.name ? textSize : 0.0f);
+                endY = boxY;
             }
             const Vector3 lineStart(screenWidth * 0.5f, startY, 0);
             const Vector3 lineEnd(cx, endY, 0);
             esp.DrawLine(Color(0, 0, 0, 150), lineThick + 2.0f, lineStart, lineEnd);
-            esp.DrawLine(color, lineThick, lineStart, lineEnd);
+            esp.DrawLine(baseColor, lineThick, lineStart, lineEnd);
         }
 
         if (g_cfg.box) {
-            if (g_cfg.boxType == 1 || g_cfg.boxType == 2) {
-                Color fill = color;
+            if (g_cfg.boxType == 1) {
+                Color fill = baseColor;
                 fill.a = 55;
                 esp.DrawFilledRect(fill, Vector3(boxX, boxY, 0), width, boxHeight);
-            }
-            if (g_cfg.boxType == 2) {
-                esp.DrawBox4Line(Rect(boxX, boxY, width, boxHeight), Color(0, 0, 0, 150), boxThick + 2.0f);
-                esp.DrawBox4Line(Rect(boxX, boxY, width, boxHeight), color, boxThick);
+                esp.DrawBox(Color(0, 0, 0, 150), boxThick + 2.0f, Rect(boxX, boxY, width, boxHeight));
+                esp.DrawBox(baseColor, boxThick, Rect(boxX, boxY, width, boxHeight));
+            } else if (g_cfg.boxType == 2) {
+                // estilo da referencia: contorno fino escuro + cantos
+                esp.DrawBox(Color(8, 12, 20, 150), 1.0f, Rect(boxX, boxY, width, boxHeight));
+                esp.DrawBox4Line(Rect(boxX, boxY, width, boxHeight), Color(0, 0, 0, 160), boxThick + 2.0f);
+                esp.DrawBox4Line(Rect(boxX, boxY, width, boxHeight), baseColor, boxThick);
             } else {
                 esp.DrawBox(Color(0, 0, 0, 150), boxThick + 2.0f, Rect(boxX, boxY, width, boxHeight));
-                esp.DrawBox(color, boxThick, Rect(boxX, boxY, width, boxHeight));
+                esp.DrawBox(baseColor, boxThick, Rect(boxX, boxY, width, boxHeight));
             }
         }
 
-        if (g_cfg.skeleton && p.HasSkeleton) {
-            Color sk = color;
-            sk.a = 215;
+        if (g_cfg.skeleton) {
+            Color sk = baseColor;
+            sk.a = 235;
+            auto lerpP = [](const Vector3& a, const Vector3& b, float t) -> Vector3 {
+                return Vector3(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, 1.0f);
+            };
+            auto pick = [](bool ok, const Vector3& a, const Vector3& b) -> Vector3 {
+                return ok ? a : b;
+            };
+
+            Vector3 head = p.Head;
+            Vector3 toe = p.Toe;
+            Vector3 spine = pick(ValidPoint(p.Spine), p.Spine, lerpP(head, toe, 0.24f));
+            Vector3 hips = pick(ValidPoint(p.Hips), p.Hips, lerpP(head, toe, 0.48f));
+            Vector3 shoulder = pick(ValidPoint(p.Shoulder), p.Shoulder, lerpP(head, toe, 0.26f));
+            Vector3 shL(shoulder.X - width * 0.20f, shoulder.Y, 1.0f);
+            Vector3 shR(shoulder.X + width * 0.20f, shoulder.Y, 1.0f);
+            Vector3 handL = pick(ValidPoint(p.LeftHand), p.LeftHand,
+                                 Vector3(hips.X - width * 0.31f, hips.Y, 1.0f));
+            Vector3 handR = pick(ValidPoint(p.RightHand), p.RightHand,
+                                 Vector3(hips.X + width * 0.31f, hips.Y, 1.0f));
+            Vector3 ankleL = pick(ValidPoint(p.LeftAnkle), p.LeftAnkle,
+                                  Vector3(toe.X - width * 0.15f, toe.Y, 1.0f));
+            Vector3 ankleR = pick(ValidPoint(p.RightAnkle), p.RightAnkle,
+                                  Vector3(toe.X + width * 0.15f, toe.Y, 1.0f));
+            Vector3 kneeL = lerpP(hips, ankleL, 0.55f);
+            Vector3 kneeR = lerpP(hips, ankleR, 0.55f);
+            Vector3 elbowL = lerpP(shL, handL, 0.55f);
+            Vector3 elbowR = lerpP(shR, handR, 0.55f);
+
             auto seg = [&](const Vector3& a, const Vector3& b) {
                 if (!ValidPoint(a) || !ValidPoint(b)) return;
-                esp.DrawLine(sk, lineThick, Vector3(a.X, a.Y, 0), Vector3(b.X, b.Y, 0));
+                esp.DrawLine(sk, std::max(1.4f, lineThick * 0.8f), a, b);
             };
-            seg(p.Head, p.Spine);
-            seg(p.Spine, p.Shoulder);
-            seg(p.Spine, p.Hips);
-            seg(p.Hips, p.RightLeg);
-            seg(p.RightLeg, p.RightAnkle);
-            seg(p.Hips, p.LeftAnkle);
-            seg(p.Shoulder, p.LeftHand);
-            seg(p.Shoulder, p.RightHand);
+            seg(head, spine);
+            seg(spine, shL);
+            seg(spine, shR);
+            seg(shL, elbowL);
+            seg(elbowL, handL);
+            seg(shR, elbowR);
+            seg(elbowR, handR);
+            seg(spine, hips);
+            seg(hips, kneeL);
+            seg(kneeL, ankleL);
+            seg(hips, kneeR);
+            seg(kneeR, ankleR);
+
+            auto joint = [&](const Vector3& a) {
+                if (!ValidPoint(a)) return;
+                esp.DrawFilledRect(Color(240, 248, 255, 255),
+                                   Vector3(a.X - 2.0f, a.Y - 2.0f, 0), 4.0f, 4.0f);
+            };
+            joint(head);
+            joint(spine);
+            joint(shL);
+            joint(shR);
+            joint(handL);
+            joint(handR);
+            joint(hips);
+            joint(kneeL);
+            joint(kneeR);
+            joint(ankleL);
+            joint(ankleR);
         }
 
         if (g_cfg.health) {
-            const float nearW = std::max(3.0f, std::min(6.0f, width * 0.10f));
-            const float fade = std::max(0.0f, std::min(1.0f, (p.Distancia - 45.0f) / 80.0f));
-            const float barW = nearW - fade * (nearW - 0.75f);
-            const float gap = std::max(0.0f, std::min(1.0f, (45.0f - p.Distancia) / 40.0f)) * 8.0f;
-            const float barX = boxX - gap - barW;
-            const bool isBot = p.IsBot;
-            const float hpMax = isBot ? 100.0f : 200.0f;
+            float hpMax = p.MaxHealth > 0 ? (float)p.MaxHealth : (p.IsBot ? 100.0f : 200.0f);
             float hpVal = (float)p.Health;
-            if (isBot && p.Health <= 0) hpVal = hpMax;
-            if (p.Health <= 0 && !isBot) hpVal = 0.0f;
-            esp.DrawVerticalHealthBar(Vector2(barX, boxY), boxHeight, hpMax, hpVal, barW, false);
+            if (p.IsBot && hpVal <= 0.0f) hpVal = hpMax;
+            if (!p.IsBot && hpVal <= 0.0f) hpVal = 0.0f;
+            const float frac = std::max(0.0f, std::min(1.0f, hpVal / hpMax));
+            const float barH = std::max(7.0f, std::min(10.0f, boxHeight * 0.05f));
+            const float barY = boxY + boxHeight + 3.0f;
+            esp.DrawFilledRect(Color(0, 0, 0, 210), Vector3(boxX, barY, 0), width, barH);
+            Color hpColor = frac > 0.5f ? Color(40, 220, 80, 255)
+                          : (frac > 0.25f ? Color(255, 190, 30, 255) : Color(255, 70, 70, 255));
+            esp.DrawFilledRect(hpColor, Vector3(boxX, barY, 0), width * frac, barH);
+            esp.DrawBox(Color(0, 0, 0, 160), 1.0f, Rect(boxX, barY, width, barH));
+            char hpText[24];
+            std::snprintf(hpText, sizeof(hpText), "%d HP", (int)hpVal);
+            esp.DrawCenteredText(Color(255, 255, 255, 255), hpText,
+                                 Vector2(cx, barY + barH - 2.0f), std::min(textSize, 11.0f));
         }
 
-        if (g_cfg.name && p.PlayerName[0] != '\0') {
-            esp.DrawCenteredText(color, p.PlayerName, Vector2(cx, boxY - textSize * 0.9f), textSize);
-        }
-
-        if (g_cfg.distance && !p.IsCaido) {
-            char dist[24];
-            std::snprintf(dist, sizeof(dist), "%05.1fm", p.Distancia);
-            esp.DrawCenteredText(color, dist, Vector2(cx, boxY + boxHeight + textSize + 2.0f), textSize);
+        char label[96];
+        const bool hasName = g_cfg.name && p.PlayerName[0] != '\0';
+        const bool hasDist = g_cfg.distance && !p.IsCaido;
+        if (hasName || hasDist) {
+            if (hasName && hasDist) {
+                std::snprintf(label, sizeof(label), "%s [%.0fm]", p.PlayerName, p.Distancia);
+            } else if (hasName) {
+                std::snprintf(label, sizeof(label), "%s", p.PlayerName);
+            } else {
+                std::snprintf(label, sizeof(label), "[%.0fm]", p.Distancia);
+            }
+            esp.DrawCenteredText(Color(245, 248, 255, 255), label,
+                                 Vector2(cx, boxY - textSize * 0.9f), textSize);
         }
     }
 }
@@ -284,6 +349,10 @@ Java_com_bernzy_Floater_Functions(JNIEnv *env, jclass clazz) {
     widget.SeekBar(OBFUSCATE("Grossura caixa"), 2, 5, OBFUSCATE("px"), 24);
     widget.SeekBar(OBFUSCATE("Grossura linha"), 2, 5, OBFUSCATE("px"), 25);
     widget.SeekBar(OBFUSCATE("Distancia max"), 250, 400, OBFUSCATE("m"), 26);
+    widget.Category(OBFUSCATE("Sistema"));
+    widget.SeekBar(OBFUSCATE("FPS do overlay"), 120, 120, OBFUSCATE("fps"), 27);
+    widget.SeekBar(OBFUSCATE("Transparencia"), 100, 100, OBFUSCATE("%"), 28);
+    widget.ButtonWidget(OBFUSCATE("Fechar menu"), 99);
 }
 
 extern "C" JNIEXPORT void JNICALL

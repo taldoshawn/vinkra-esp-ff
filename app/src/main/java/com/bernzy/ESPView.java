@@ -23,6 +23,7 @@ public class ESPView extends View implements Runnable {
     Paint mTextPaint;
     Paint mTextPaint2;
     Thread mThread;
+    public static volatile int targetFps = 60;
     int FPS = 30;
     long sleepTime;
     Date time;
@@ -59,7 +60,8 @@ public class ESPView extends View implements Runnable {
                 long t1 = System.currentTimeMillis();
                 postInvalidate();
                 long td = System.currentTimeMillis() - t1;
-                Thread.sleep(Math.max(Math.min(0, sleepTime - td), sleepTime));
+                long frame = 1000L / Math.max(30, Math.min(120, targetFps));
+                Thread.sleep(Math.max(1L, frame - td));
             } catch (InterruptedException it) {
                 Log.e("OverlayThread", it.getMessage());
             }
