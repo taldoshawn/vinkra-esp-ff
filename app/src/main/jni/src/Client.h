@@ -7,6 +7,12 @@
 static SocketClient client;
 static std::recursive_mutex g_ipcMutex;
 
+static int startClient();
+static bool isConnected();
+static void stopClient();
+static bool initServer();
+static bool stopServer();
+
 static void SendBool(int32_t number, bool ftr) {
     std::lock_guard<std::recursive_mutex> lock(g_ipcMutex);
     if (!isConnected()) return;
