@@ -663,6 +663,8 @@ public class Floater {
         btn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (ID == 99) { togglePanel(); return; }
+                if (ID == 96) { DeviceSpoof.activate(context); return; }
+                if (ID == 97) { DeviceSpoof.restore(context); return; }
                 ChangesID(ID, 1);
             }
         });

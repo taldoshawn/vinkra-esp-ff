@@ -352,6 +352,8 @@ Java_com_bernzy_Floater_Functions(JNIEnv *env, jclass clazz) {
     widget.Category(OBFUSCATE("Sistema"));
     widget.SeekBar(OBFUSCATE("FPS do overlay"), 120, 120, OBFUSCATE("fps"), 27);
     widget.SeekBar(OBFUSCATE("Transparencia"), 100, 100, OBFUSCATE("%"), 28);
+    widget.ButtonWidget(OBFUSCATE("Ativar 120 FPS"), 96);
+    widget.ButtonWidget(OBFUSCATE("Restaurar aparelho"), 97);
     widget.ButtonWidget(OBFUSCATE("Fechar menu"), 99);
 }
 
