@@ -538,10 +538,10 @@ static bool ReadCameraVp(uintptr_t camMgr, uintptr_t camField, const Vector3& lo
 
     D3DMatrix cand[3] = {};
     int n = 0;
-    cand[n++] = MulMat(proj, view);
     D3DMatrix nativeVp{};
     if (ReadMem(nat + off::CAM_VP, &nativeVp, sizeof(nativeVp))) cand[n++] = nativeVp;
     cand[n++] = MulMat(view, proj);
+    cand[n++] = MulMat(proj, view);
 
     for (int i = 0; i < n; i++) {
         float score = 0.0f;
