@@ -122,6 +122,7 @@ static int g_memFd = -1;
 static int g_pid = 0;
 static uintptr_t g_libBase = 0;
 static std::atomic<bool> g_teamCheck{false};
+static std::atomic<bool> g_skeleton{false};
 static std::atomic<int> g_maxDistance{250};
 static std::atomic<bool> g_running{true};
 
@@ -443,13 +444,14 @@ struct RawPlayer {
 };
 
 // Altura aproximada do personagem (raiz em pés, cabeça acima).
-constexpr float kBodyHeight = 1.8f;
+constexpr float kBodyHeight = 1.72f;
 
 static void FillEntity(const RawPlayer& rp, const D3DMatrix& view, int sw, int sh,
                        const Vector3& localPos, PlayerData* out) {
     memset(out, 0, sizeof(PlayerData));
 
-    Vector3 headW = ValidWorld(rp.headPos) ? rp.headPos : GetNodePosition(Ptr(rp.ptr + off::PL_Head));
+    Vector3 headW = ValidWorld(rp.headPos) ? rp.headPos
+            : (g_skeleton.load() ? GetNodePosition(Ptr(rp.ptr + off::PL_Head)) : Vector3::Zero());
     Vector3 rootW = ValidWorld(rp.rootPos) ? rp.rootPos : GetNodePosition(Ptr(rp.ptr + off::PL_Root));
 
     // Fallback: se o nó de raiz não está disponível, deriva a cabeça
@@ -462,14 +464,24 @@ static void FillEntity(const RawPlayer& rp, const D3DMatrix& view, int sw, int s
         // A raiz não está disponível, mas a cabeça é; deriva a raiz.
         rootW = Vector3(headW.X, headW.Y - kBodyHeight, headW.Z);
     }
-    Vector3 hipsW = GetNodePosition(Ptr(rp.ptr + off::PL_Hips));
-    Vector3 spineW = GetNodePosition(Ptr(rp.ptr + off::PL_Spine));
-    Vector3 shoulderW = GetNodePosition(Ptr(rp.ptr + off::PL_Shoulder));
-    Vector3 rightLegW = GetNodePosition(Ptr(rp.ptr + off::PL_RightLeg));
-    Vector3 ankleLW = GetNodePosition(Ptr(rp.ptr + off::PL_AnkleL));
-    Vector3 ankleRW = GetNodePosition(Ptr(rp.ptr + off::PL_AnkleR));
-    Vector3 handLW = GetNodePosition(Ptr(rp.ptr + off::PL_HandL));
-    Vector3 handRW = GetNodePosition(Ptr(rp.ptr + off::PL_HandR));
+    Vector3 hipsW = Vector3::Zero();
+    Vector3 spineW = Vector3::Zero();
+    Vector3 shoulderW = Vector3::Zero();
+    Vector3 rightLegW = Vector3::Zero();
+    Vector3 ankleLW = Vector3::Zero();
+    Vector3 ankleRW = Vector3::Zero();
+    Vector3 handLW = Vector3::Zero();
+    Vector3 handRW = Vector3::Zero();
+    if (g_skeleton.load()) {
+        hipsW = GetNodePosition(Ptr(rp.ptr + off::PL_Hips));
+        spineW = GetNodePosition(Ptr(rp.ptr + off::PL_Spine));
+        shoulderW = GetNodePosition(Ptr(rp.ptr + off::PL_Shoulder));
+        rightLegW = GetNodePosition(Ptr(rp.ptr + off::PL_RightLeg));
+        ankleLW = GetNodePosition(Ptr(rp.ptr + off::PL_AnkleL));
+        ankleRW = GetNodePosition(Ptr(rp.ptr + off::PL_AnkleR));
+        handLW = GetNodePosition(Ptr(rp.ptr + off::PL_HandL));
+        handRW = GetNodePosition(Ptr(rp.ptr + off::PL_HandR));
+    }
 
     out->Head = WorldToScreen(view, headW, sw, sh);
     out->Toe = WorldToScreen(view, rootW, sw, sh);
@@ -518,40 +530,27 @@ static bool ReadCameraVp(uintptr_t camMgr, uintptr_t camField, const Vector3& lo
         return true;
     };
 
+    D3DMatrix view{}, proj{};
+    if (!ReadMem(nat + off::CAM_View, &view, sizeof(view)) ||
+        !ReadMem(nat + off::CAM_Proj, &proj, sizeof(proj))) {
+        return false;
+    }
+
     D3DMatrix cand[3] = {};
     int n = 0;
-
+    cand[n++] = MulMat(proj, view);
     D3DMatrix nativeVp{};
-    if (ReadMem(nat + off::CAM_VP, &nativeVp, sizeof(nativeVp))) {
-        cand[n++] = nativeVp;
-    }
+    if (ReadMem(nat + off::CAM_VP, &nativeVp, sizeof(nativeVp))) cand[n++] = nativeVp;
+    cand[n++] = MulMat(view, proj);
 
-    D3DMatrix view{}, proj{};
-    if (ReadMem(nat + off::CAM_View, &view, sizeof(view)) &&
-        ReadMem(nat + off::CAM_Proj, &proj, sizeof(proj))) {
-        cand[n++] = MulMat(view, proj);
-        cand[n++] = MulMat(proj, view);
-    }
-
-    if (n == 0) return false;
-
-    bool found = false;
-    float best = 0.0f;
-    D3DMatrix bestVp{};
     for (int i = 0; i < n; i++) {
         float score = 0.0f;
         if (!project(cand[i], &score)) continue;
-        if (!found || score < best) {
-            found = true;
-            best = score;
-            bestVp = cand[i];
-        }
+        if (outVp) *outVp = cand[i];
+        if (outScore) *outScore = score;
+        return true;
     }
-    if (!found) return false;
-
-    if (outVp) *outVp = bestVp;
-    if (outScore) *outScore = best;
-    return true;
+    return false;
 }
 
 static void BuildEspResponse(Response& resp, int sw, int sh) {
@@ -632,7 +631,7 @@ static void BuildEspResponse(Response& resp, int sw, int sh) {
         rp.name[63] = 0;
 
         rp.rootPos = GetNodePosition(Ptr(player + off::PL_Root));
-        rp.headPos = GetNodePosition(Ptr(player + off::PL_Head));
+        rp.headPos = g_skeleton.load() ? GetNodePosition(Ptr(player + off::PL_Head)) : Vector3::Zero();
         raw[nraw++] = rp;
     }
     if (nraw == 0) return;
@@ -717,6 +716,9 @@ int main(int argc, char** argv) {
                 }
                 case CfgMode::CfgTeamCheck:
                     g_teamCheck.store(request.m_IsOn);
+                    break;
+                case CfgMode::CfgSkeleton:
+                    g_skeleton.store(request.m_IsOn);
                     resp.Success = true;
                     break;
                 case CfgMode::CfgMaxDistance: {

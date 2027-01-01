@@ -60,7 +60,7 @@ public class LoginActivity {
     private static AlertDialog vpnBlockDialog;
     private static long vpnDetectedAt;
     private static final String PACKAGE_NORMAL = "com.dts.freefireth";
-    private static final int ACCENT_RED = Color.rgb(229, 57, 53);
+    private static final int ACCENT_RED = Color.rgb(19, 194, 230);
 
     public LoginActivity(final Context context) {
         appContext = context;
@@ -93,12 +93,12 @@ public class LoginActivity {
         brand.setOrientation(LinearLayout.HORIZONTAL);
         brand.setGravity(Gravity.CENTER);
         TextView bernzy = new TextView(context);
-        bernzy.setText("Bernzy");
+        bernzy.setText("Sixth");
         bernzy.setTextColor(ACCENT_RED);
         bernzy.setTextSize(TypedValue.COMPLEX_UNIT_SP, 29);
         bernzy.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC));
         TextView modz = new TextView(context);
-        modz.setText("Modz");
+        modz.setText("Sense");
         modz.setTextColor(Color.WHITE);
         modz.setTextSize(TypedValue.COMPLEX_UNIT_SP, 29);
         modz.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC));
@@ -126,7 +126,7 @@ public class LoginActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         final String[] messages = {
-                "Iniciando Bernzy Modz...",
+                "Iniciando Sixth Sense...",
                 "Preparando o aplicativo...",
                 "Carregando recursos...",
                 "Verificando componentes...",
@@ -300,12 +300,12 @@ public class LoginActivity {
                 brand.setOrientation(LinearLayout.HORIZONTAL);
                 brand.setGravity(Gravity.CENTER);
                 TextView bernzy = new TextView(context);
-                bernzy.setText("Bernzy");
+                bernzy.setText("Sixth");
                 bernzy.setTextColor(ACCENT_RED);
                 bernzy.setTextSize(TypedValue.COMPLEX_UNIT_SP, 29);
                 bernzy.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC));
                 TextView modz = new TextView(context);
-                modz.setText("Modz");
+                modz.setText("Sense");
                 modz.setTextColor(Color.WHITE);
                 modz.setTextSize(TypedValue.COMPLEX_UNIT_SP, 29);
                 modz.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC));
@@ -550,13 +550,13 @@ public class LoginActivity {
         titleContainer.setGravity(Gravity.CENTER);
 
         TextView rText = new TextView(context);
-        rText.setText(getObfuscatedString(0));
-        rText.setTextColor(Color.WHITE);
+        rText.setText("Sixth");
+        rText.setTextColor(ACCENT_RED);
         rText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         rText.setTypeface(null, Typeface.BOLD);
 
         TextView modsText = new TextView(context);
-        modsText.setText(getObfuscatedString(1));
+        modsText.setText("Sense");
         modsText.setTextColor(Color.WHITE);
         modsText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         modsText.setTypeface(null, Typeface.BOLD);
@@ -594,13 +594,13 @@ public class LoginActivity {
         actionRow.setGravity(Gravity.CENTER_VERTICAL);
 
         GradientDrawable btnBg = new GradientDrawable();
-        btnBg.setColor(Color.argb(180, 183, 28, 28));
+        btnBg.setColor(Color.argb(220, 19, 194, 230));
         btnBg.setCornerRadius(Utils.dp(context, 14));
 
         loginButton = new Button(context);
         LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(0, -1, 1.0f);
         loginButton.setLayoutParams(btnParams);
-        loginButton.setText(getObfuscatedString(3));
+        loginButton.setText("ENTRAR");
         loginButton.setTextColor(Color.WHITE);
         loginButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         loginButton.setTypeface(null, Typeface.BOLD);

@@ -36,13 +36,13 @@ struct EspCfg {
     bool count = false;
     bool watermark = true;
     bool teamCheck = false;
-    int colorIdx = 1;      // green
-    int boxType = 0;       // 0 stroke, 1 filled, 2 corner
-    int lineType = 0;      // 0 top, 1 center, 2 bottom
+    int colorIdx = 6;      // cyan
+    int boxType = 2;       // 2 corner
+    int lineType = 1;      // center
     int textSize = 15;
     int boxThick = 2;
     int lineThick = 2;
-    int maxDist = 250;
+    int maxDist = 300;
 } g_cfg;
 
 static Color PaletteColor(int idx, int alpha = 255) {
@@ -104,10 +104,10 @@ void DrawESP(ESP esp) {
         const float rawHeight = bottom - top;
         if (!std::isfinite(rawHeight) || rawHeight < 8.0f) continue;
 
-        const float topPad = std::min(23.0f, rawHeight * 0.20f);
-        const float botPad = std::min(10.0f, rawHeight * 0.09f);
+        const float topPad = std::min(6.0f, rawHeight * 0.06f);
+        const float botPad = std::min(3.0f, rawHeight * 0.03f);
         const float boxHeight = rawHeight + topPad + botPad;
-        const float width = std::max(8.0f, rawHeight * 0.67f);
+        const float width = std::max(8.0f, rawHeight * 0.72f);
         const float boxY = top - topPad;
         const float boxX = p.Head.X - width * 0.5f;
         const float cx = boxX + width * 0.5f;
@@ -130,8 +130,10 @@ void DrawESP(ESP esp) {
                 startY = 0.0f;
                 endY = boxY - (g_cfg.name ? textSize : 0.0f);
             }
-            esp.DrawLine(color, lineThick, Vector3(screenWidth * 0.5f, startY, 0),
-                         Vector3(cx, endY, 0));
+            const Vector3 lineStart(screenWidth * 0.5f, startY, 0);
+            const Vector3 lineEnd(cx, endY, 0);
+            esp.DrawLine(Color(0, 0, 0, 150), lineThick + 2.0f, lineStart, lineEnd);
+            esp.DrawLine(color, lineThick, lineStart, lineEnd);
         }
 
         if (g_cfg.box) {
@@ -141,8 +143,10 @@ void DrawESP(ESP esp) {
                 esp.DrawFilledRect(fill, Vector3(boxX, boxY, 0), width, boxHeight);
             }
             if (g_cfg.boxType == 2) {
+                esp.DrawBox4Line(Rect(boxX, boxY, width, boxHeight), Color(0, 0, 0, 150), boxThick + 2.0f);
                 esp.DrawBox4Line(Rect(boxX, boxY, width, boxHeight), color, boxThick);
             } else {
+                esp.DrawBox(Color(0, 0, 0, 150), boxThick + 2.0f, Rect(boxX, boxY, width, boxHeight));
                 esp.DrawBox(color, boxThick, Rect(boxX, boxY, width, boxHeight));
             }
         }
@@ -229,7 +233,10 @@ Java_com_bernzy_Floater_ChangesID(JNIEnv *env, jclass clazz, jint id, jint value
         case 4: g_cfg.name = value != 0; break;
         case 5: g_cfg.health = value != 0; break;
         case 6: g_cfg.distance = value != 0; break;
-        case 7: g_cfg.skeleton = value != 0; break;
+        case 7:
+            g_cfg.skeleton = value != 0;
+            SendBool(CfgMode::CfgSkeleton, g_cfg.skeleton);
+            break;
         case 8: g_cfg.count = value != 0; break;
         case 9: g_cfg.watermark = value != 0; break;
         case 10:
@@ -255,8 +262,8 @@ Java_com_bernzy_Floater_Functions(JNIEnv *env, jclass clazz) {
     if (uisid2iuwaw != 7821) return;
     Widget widget = Widget(env);
 
-    widget.AddTab(OBFUSCATE("ESP"));
-    widget.Category(OBFUSCATE("Toggles"));
+    widget.AddTab(OBFUSCATE("Visual"));
+    widget.Category(OBFUSCATE("Overlay"));
     widget.Switch(OBFUSCATE("Ativar ESP"), 1);
     widget.Switch(OBFUSCATE("Caixa"), 2);
     widget.Switch(OBFUSCATE("Linha"), 3);
@@ -268,7 +275,7 @@ Java_com_bernzy_Floater_Functions(JNIEnv *env, jclass clazz) {
     widget.Switch(OBFUSCATE("Marca d'agua"), 9);
     widget.Switch(OBFUSCATE("Ignorar time"), 10);
 
-    widget.AddTab(OBFUSCATE("Estilo"));
+    widget.AddTab(OBFUSCATE("Ajustes"));
     widget.Category(OBFUSCATE("Aparencia"));
     widget.SeekBar(OBFUSCATE("Cor"), 1, 9, OBFUSCATE("Color"), 20);
     widget.SeekBar(OBFUSCATE("Caixa"), 0, 2, OBFUSCATE("BoxType"), 21);

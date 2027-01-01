@@ -23,7 +23,7 @@ public class ESPView extends View implements Runnable {
     Paint mTextPaint;
     Paint mTextPaint2;
     Thread mThread;
-    int FPS = 60;
+    int FPS = 30;
     long sleepTime;
     Date time;
     SimpleDateFormat formatter;

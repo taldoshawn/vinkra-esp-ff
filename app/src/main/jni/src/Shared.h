@@ -23,7 +23,8 @@ enum class TransType : int {
 enum CfgMode : int {
     CfgTeamCheck = 150,
     CfgMaxDistance = 151,
-    CfgShowSkeletonDistance = 152
+    CfgShowSkeletonDistance = 152,
+    CfgSkeleton = 153
 };
 
 struct Request {
