@@ -150,7 +150,19 @@ task generateDaemonHeader {
     doLast {
         def bin = file("${buildDir}/daemon/libs/arm64-v8a/BKLKILL")
         if (!bin.exists()) {
-            throw new GradleException("BKLKILL nao gerado em " + bin)
+            def alternatives = [
+                file("${buildDir}/daemon/obj/local/arm64-v8a/BKLKILL"),
+                file("src/main/jni/libs/arm64-v8a/BKLKILL"),
+                file("src/main/jni/obj/local/arm64-v8a/BKLKILL")
+            ]
+            bin = alternatives.find { it.exists() }
+        }
+        if (bin == null || !bin.exists()) {
+            def found = fileTree("${buildDir}/daemon").matching { include '**/BKLKILL' }.files
+            if (found) bin = found.iterator().next()
+        }
+        if (bin == null || !bin.exists()) {
+            throw new GradleException("BKLKILL nao gerado em " + file("${buildDir}/daemon/libs/arm64-v8a/BKLKILL"))
         }
         def bytes = bin.bytes
         def sb = new StringBuilder(bytes.length * 6 + 128)
