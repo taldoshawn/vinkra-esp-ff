@@ -132,11 +132,12 @@ task buildDaemon(type: Exec) {
         def os = org.gradle.internal.os.OperatingSystem.current()
         def exe = os.isWindows() ? 'ndk-build.cmd' : 'ndk-build'
         def jniDir = file('src/main/jni').absolutePath
+        def projectDir = file('src/main').absolutePath
         def outObj = file("${buildDir}/daemon/obj").absolutePath
         def outLibs = file("${buildDir}/daemon/libs").absolutePath
         commandLine new File(ndk, exe).absolutePath,
                 '-C', jniDir,
-                'NDK_PROJECT_PATH=' + jniDir,
+                'NDK_PROJECT_PATH=' + projectDir,
                 'NDK_APPLICATION_MK=' + new File(jniDir, 'Application.mk').absolutePath,
                 'NDK_OUT=' + outObj,
                 'NDK_LIBS_OUT=' + outLibs,
